@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { existsSync, rmSync, mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { tmpdir, homedir } from 'os';
+import { tmpdir } from 'os';
 import { runCli } from './test-utils.ts';
 import { parseListOptions } from './list.ts';
 
@@ -144,23 +144,24 @@ description: Second skill
     });
 
     it('should respect -g flag for global only', () => {
-      // Create a project skill (should not be shown with -g)
-      const skillDir = join(testDir, '.agents', 'skills', 'project-skill');
-      mkdirSync(skillDir, { recursive: true });
-      writeFileSync(
-        join(skillDir, 'SKILL.md'),
-        `---
-name: project-skill
-description: A project skill
----
-# Project Skill
-`
-      );
+      // The global list must not depend on an earlier test installing a skill.
+      const home = join(testDir, 'home');
+      for (const [root, name] of [
+        [testDir, 'project-skill'],
+        [home, 'global-skill'],
+      ] as const) {
+        const skillDir = join(root, '.agents', 'skills', name);
+        mkdirSync(skillDir, { recursive: true });
+        writeFileSync(
+          join(skillDir, 'SKILL.md'),
+          `---\nname: ${name}\ndescription: A ${name}\n---\n# ${name}\n`
+        );
+      }
 
-      const result = runCli(['list', '-g'], testDir);
-      // Should not show project skill when -g is specified
+      const result = runCli(['list', '-g'], testDir, { HOME: home, USERPROFILE: home });
       expect(result.stdout).not.toContain('project-skill');
       expect(result.stdout).toContain('Global Skills');
+      expect(result.stdout).toContain('global-skill');
     });
 
     it('should show error for invalid agent filter', () => {

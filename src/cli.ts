@@ -19,6 +19,7 @@ import {
   getGitHubToken,
   getOrphanedRepos,
   removeRepoFromLock,
+  type RepoEntry,
 } from './skill-lock.ts';
 import { track } from './telemetry.ts';
 import type { AgentType } from './types.ts';
@@ -282,14 +283,6 @@ interface SkillLockEntry {
   ref?: string;
   installMethod?: 'repo-symlink' | 'copy';
   repoPath?: string;
-}
-
-interface RepoEntry {
-  url: string;
-  ref?: string;
-  skills: string[];
-  lastFetched: string;
-  headHash?: string;
 }
 
 interface SkillLockFile {
@@ -600,23 +593,19 @@ async function runUpdate(): Promise<void> {
 
               if (p.isCancel(choice)) continue;
 
+              const newRepo = lock.repos?.[c.newRepoPath];
               if (choice === 'keep') {
-                // Add to new repo's excluded list
-                if (lock.repos?.[c.newRepoPath]) {
-                  if (!lock.repos[c.newRepoPath].excluded) {
-                    lock.repos[c.newRepoPath].excluded = [];
-                  }
-                  if (!lock.repos[c.newRepoPath].excluded!.includes(c.skillName)) {
-                    lock.repos[c.newRepoPath].excluded!.push(c.skillName);
+                if (newRepo) {
+                  newRepo.excluded ||= [];
+                  if (!newRepo.excluded.includes(c.skillName)) {
+                    newRepo.excluded.push(c.skillName);
                   }
                 }
                 collisionsResolved = true;
               } else if (choice === 'replace') {
-                // Remove from old repo's skills list
-                if (lock.repos?.[c.existingRepoPath]) {
-                  lock.repos[c.existingRepoPath].skills = lock.repos[
-                    c.existingRepoPath
-                  ].skills.filter((s) => s !== c.skillName);
+                const existingRepo = lock.repos?.[c.existingRepoPath];
+                if (existingRepo) {
+                  existingRepo.skills = existingRepo.skills.filter((s) => s !== c.skillName);
                 }
 
                 // Install from new repo
@@ -645,10 +634,8 @@ async function runUpdate(): Promise<void> {
                     repoPath: c.newRepoPath,
                   };
 
-                  if (lock.repos?.[c.newRepoPath]) {
-                    if (!lock.repos[c.newRepoPath].skills.includes(c.skillName)) {
-                      lock.repos[c.newRepoPath].skills.push(c.skillName);
-                    }
+                  if (newRepo && !newRepo.skills.includes(c.skillName)) {
+                    newRepo.skills.push(c.skillName);
                   }
                 }
                 collisionsResolved = true;
