@@ -90,6 +90,16 @@ jobs:
             echo "No version marker found - skipping release"
           fi
 
+      - name: Check npm provenance source
+        if: steps.version.outputs.bump != 'none'
+        run: |
+          expected="git+${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          actual=$(node -p "require('./package.json').repository?.url")
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error file=package.json::Set repository.url to $expected for npm provenance"
+            exit 1
+          fi
+
       - name: Configure git
         if: steps.version.outputs.bump != 'none' && steps.version.outputs.bump != 'skip'
         run: |
