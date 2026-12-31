@@ -1,7 +1,6 @@
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import { join } from 'path';
 
-// const PROJECT_ROOT = join(import.meta.dirname, '..');
 const CLI_PATH = join(import.meta.dirname, 'cli.ts');
 
 export function stripAnsi(str: string): string {
@@ -27,7 +26,7 @@ export function runCli(
   timeout?: number
 ): { stdout: string; stderr: string; exitCode: number } {
   try {
-    const output = execSync(`node ${CLI_PATH} ${args.join(' ')}`, {
+    const output = execFileSync(process.execPath, [CLI_PATH, ...args], {
       encoding: 'utf-8',
       cwd,
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -55,7 +54,7 @@ export function runCliWithInput(
   cwd?: string
 ): { stdout: string; stderr: string; exitCode: number } {
   try {
-    const output = execSync(`node ${CLI_PATH} ${args.join(' ')}`, {
+    const output = execFileSync(process.execPath, [CLI_PATH, ...args], {
       encoding: 'utf-8',
       cwd,
       input: input + '\n',
